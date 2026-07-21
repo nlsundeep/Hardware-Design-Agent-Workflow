@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardware Feature Workflow — Overview</title>
+</head>
+<body>
+<style>
+  :root {
+    --surface: #fafcfb; --panel: #f1f5f4; --panel2: #e9efed;
+    --ink: #17211f; --muted: #5c6b67; --hair: rgba(23,33,31,0.14);
+    --accent: #0d9488; --accent-wash: rgba(13,148,136,0.10);
+    --warn: #b45309; --warn-wash: rgba(180,83,9,0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #101917; --panel: #16221f; --panel2: #1c2a26;
+      --ink: #dce7e4; --muted: #8fa39e; --hair: rgba(220,231,228,0.18);
+      --accent: #0d9488; --accent-wash: rgba(13,148,136,0.16);
+      --warn: #d97706; --warn-wash: rgba(217,119,6,0.14);
+    }
+  }
+  :root[data-theme="light"] {
+    --surface: #fafcfb; --panel: #f1f5f4; --panel2: #e9efed;
+    --ink: #17211f; --muted: #5c6b67; --hair: rgba(23,33,31,0.14);
+    --accent: #0d9488; --accent-wash: rgba(13,148,136,0.10);
+    --warn: #b45309; --warn-wash: rgba(180,83,9,0.10);
+  }
+  :root[data-theme="dark"] {
+    --surface: #101917; --panel: #16221f; --panel2: #1c2a26;
+    --ink: #dce7e4; --muted: #8fa39e; --hair: rgba(220,231,228,0.18);
+    --accent: #0d9488; --accent-wash: rgba(13,148,136,0.16);
+    --warn: #d97706; --warn-wash: rgba(217,119,6,0.14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--surface); color: var(--ink); margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.55; padding: 2.5rem clamp(1rem, 4vw, 3rem) 4rem;
+  }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Cascadia, Consolas, monospace; }
+  code, .stage-id, .eyebrow, h1, h2, .chip, .rule-id, .phase-tag, td code {
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Cascadia, Consolas, monospace;
+  }
+  .wrap { max-width: 70rem; margin: 0 auto; }
+  .eyebrow { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.5rem; }
+  h1 { font-size: clamp(1.5rem, 3.2vw, 2.2rem); font-weight: 600; margin: 0 0 0.6rem; text-wrap: balance; }
+  .lede { max-width: 65ch; color: var(--muted); margin: 0 0 1rem; font-size: 1.02rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 0; }
+  .chip {
+    font-size: 0.74rem; letter-spacing: 0.06em; padding: 0.2rem 0.65rem;
+    border: 1px solid var(--hair); border-radius: 999px; color: var(--muted);
+  }
+  .chip.hot { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+  h2 { font-size: 0.95rem; letter-spacing: 0.09em; text-transform: uppercase; font-weight: 600; margin: 3rem 0 0.4rem; }
+  h2 + .sub { color: var(--muted); font-size: 0.88rem; max-width: 65ch; margin: 0 0 1.2rem; }
+
+  /* pipeline */
+  .phase { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; margin-bottom: 0.4rem; }
+  .phase-tag {
+    font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent);
+    padding-top: 1.1rem; text-align: right;
+  }
+  .phase-lane { border-left: 2px solid var(--accent); padding: 0.6rem 0 0.9rem 1.1rem; display: grid; gap: 0.55rem; }
+  .stage {
+    background: var(--panel); border: 1px solid var(--hair); border-radius: 6px;
+    padding: 0.6rem 0.9rem; display: grid; grid-template-columns: 3.6rem 1fr; gap: 0.8rem; align-items: baseline;
+    position: relative;
+  }
+  .stage-id { color: var(--accent); font-size: 0.88rem; font-weight: 600; }
+  .stage b { font-weight: 600; }
+  .stage .d { color: var(--muted); font-size: 0.85rem; }
+  .stage .skill { font-size: 0.74rem; color: var(--muted); }
+  .badge {
+    position: absolute; top: 0.55rem; right: 0.7rem; font-size: 0.68rem; letter-spacing: 0.07em;
+    padding: 0.08rem 0.5rem; border-radius: 999px; text-transform: uppercase;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .badge.cond { background: var(--warn-wash); color: var(--warn); border: 1px solid var(--warn); }
+  .badge.gate { background: var(--accent-wash); color: var(--accent); border: 1px solid var(--accent); }
+  .loop-note {
+    font-size: 0.8rem; color: var(--warn); padding: 0.2rem 0 0.2rem 1.1rem;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .loop-note.teal { color: var(--accent); }
+
+  /* gates */
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0.8rem; }
+  .card { background: var(--panel); border: 1px solid var(--hair); border-radius: 6px; padding: 0.9rem 1rem; }
+  .card h3 { margin: 0 0 0.35rem; font-size: 0.92rem; font-weight: 600; }
+  .card h3 .n { color: var(--accent); font-family: ui-monospace, "SF Mono", Menlo, monospace; margin-right: 0.4rem; }
+  .card p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+  /* tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--hair); border-radius: 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+  th { text-align: left; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  th, td { padding: 0.5rem 0.9rem; border-bottom: 1px solid var(--hair); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:nth-child(odd) { background: color-mix(in oklab, var(--panel) 55%, transparent); }
+  td code { font-size: 0.8rem; }
+
+  /* rules */
+  .rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; padding: 0; margin: 0; list-style: none; }
+  .rules li { border-left: 3px solid var(--accent); background: var(--panel); padding: 0.55rem 0.8rem; font-size: 0.85rem; }
+  .rules b { font-weight: 600; }
+
+  /* report tree */
+  pre.tree {
+    background: var(--panel); border: 1px solid var(--hair); border-radius: 6px;
+    padding: 1rem 1.2rem; overflow-x: auto; font-size: 0.82rem; line-height: 1.5; margin: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  pre.tree .c { color: var(--muted); }
+  pre.tree .a { color: var(--accent); }
+
+  /* case study */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+  .stat { background: var(--panel); border: 1px solid var(--hair); border-radius: 6px; padding: 0.8rem 1rem; }
+  .stat .v { font-size: 1.35rem; font-weight: 600; font-family: ui-monospace, "SF Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.05em; text-transform: uppercase; }
+  footer { margin-top: 3.5rem; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--hair); padding-top: 1rem; }
+  a { color: var(--accent); }
+  @media (max-width: 640px) {
+    .phase { grid-template-columns: 1fr; }
+    .phase-tag { text-align: left; padding-top: 0; }
+  }
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">hardware-design-agent-workflow · /hw-feature orchestrator</p>
+  <h1>Feature addition, as a supervised staged pipeline</h1>
+  <p class="lede">The repository is the agent: 21 <span class="mono">hw-*</span> skills form a staged
+  workflow that takes a feature request against a SystemVerilog/VHDL IP from knowledge check to
+  committed, signed-off, waveform-confirmed change — with every stage, command, and diff gated by
+  you and adversarially reviewed by an AI validator. The session report, not the chat window, is
+  the workflow's memory: any stage can resume cold in a fresh session.</p>
+  <div class="chips">
+    <span class="chip hot">14 stages + optional W</span>
+    <span class="chip hot">4 gate types</span>
+    <span class="chip">21 skills</span>
+    <span class="chip">3 shared scripts</span>
+    <span class="chip">append-only reports</span>
+    <span class="chip">resume from markers</span>
+  </div>
+</header>
+
+<h2>Pipeline</h2>
+<p class="sub">Stages run strictly in order; <span class="mono" style="color:var(--warn)">COND</span> stages fire on their trigger;
+<span class="mono" style="color:var(--accent)">GATE</span> marks the human-approval-always stages. Each stage loads its own skill,
+starts from the report (never chat history), and closes through the double stage-exit gate.</p>
+
+<div class="phase">
+  <div class="phase-tag">Know</div>
+  <div class="phase-lane">
+    <div class="stage"><span class="stage-id">S0</span><span><b>Knowledge check</b> — <span class="d">org/dept rule digests, toolkit catalog, tiered lookups; report created in its per-feature folder</span> <span class="skill">hw-knowledge</span></span></div>
+    <div class="stage"><span class="stage-id">S1</span><span><b>Baseline check</b> — <span class="d">load or create IP_BASELINE.md: hierarchy, style profile, verified commands</span> <span class="skill">hw-ip-baseline</span></span></div>
+  </div>
+</div>
+<div class="phase">
+  <div class="phase-tag">Discover</div>
+  <div class="phase-lane">
+    <div class="stage"><span class="stage-id">S2</span><span><b>Repository discovery</b> — <span class="d">RTL/DV/doc layout, build system, simulator; delta-verify when the baseline is fresh</span> <span class="skill">hw-repository-discovery</span></span></div>
+    <div class="stage"><span class="stage-id">S3</span><span><b>Context discovery</b> — <span class="d">iterative, bounded reads: only the files the feature needs (hard cap ~20 files)</span> <span class="skill">hw-context-discovery</span></span></div>
+    <div class="stage"><span class="stage-id">S4</span><span><b>Dependency analysis</b> — <span class="d">blast radius: every consumer site, plus the binding "deliberately NOT touched" list</span> <span class="skill">hw-dependency-analysis</span></span></div>
+  </div>
+</div>
+<div class="phase">
+  <div class="phase-tag">Design</div>
+  <div class="phase-lane">
+    <div class="stage"><span class="badge cond">cond</span><span class="stage-id">S5</span><span><b>Architecture spec</b> — <span class="d">new block / interface / domain → arch note: diagram, interfaces, behavior, verification hooks</span> <span class="skill">hw-arch-spec</span></span></div>
+    <div class="stage"><span class="badge gate">gate</span><span class="stage-id">S6</span><span><b>Implementation plan</b> — <span class="d">file-by-file steps in slices, each traced to an arch-note section; user approval ALWAYS</span> <span class="skill">hw-planning</span></span></div>
+  </div>
+</div>
+<div class="phase">
+  <div class="phase-tag">Build<br>(per slice)</div>
+  <div class="phase-lane">
+    <div class="stage"><span class="stage-id">S7</span><span><b>Modification slice</b> — <span class="d">7a RTL · 7b registers (spec + regenerate) · 7c docs/tests; every diff proposed → validated → approved → applied</span> <span class="skill">hw-rtl-modification · hw-register-modification · hw-documentation</span></span></div>
+    <div class="stage"><span class="stage-id">S8</span><span><b>Verification</b> — <span class="d">lint / compile / directed tests / regression via <code>sim_sweep.py</code>; honest PASS/FAIL per command</span> <span class="skill">hw-verification</span></span></div>
+    <div class="loop-note">S8 FAIL → S9 waveform review (if logs insufficient) → S10 debug loop (max 5) → back to S8</div>
+    <div class="loop-note teal">S8 PASS + more slices → back to S7 · plan complete → S11</div>
+  </div>
+</div>
+<div class="phase">
+  <div class="phase-tag">Ship</div>
+  <div class="phase-lane">
+    <div class="stage"><span class="stage-id">S11</span><span><b>Signoff</b> — <span class="d">per-IP profile: 11a lint · 11b CDC · 11c constraints · 11d synth · 11e UPF; omitted checks report N-A, never silently skipped</span> <span class="skill">hw-lint … hw-upf</span></span></div>
+    <div class="stage"><span class="badge cond">choice</span><span class="stage-id">W</span><span><b>Waveform confirmation</b> — <span class="d">review the PASSING trace: AI confirmation and/or user review package (.gtkw + key-points checklist + rendered timing view)</span> <span class="skill">hw-waveform-review</span></span></div>
+    <div class="stage"><span class="badge gate">gate</span><span class="stage-id">S12</span><span><b>Git summary</b> — <span class="d">branch name, commit message, PR summary from the report; commit ONLY on explicit request</span> <span class="skill">hw-git-workflow</span></span></div>
+    <div class="stage"><span class="stage-id">S13</span><span><b>Baseline update &amp; roll-up</b> — <span class="d">append the feature delta to IP_BASELINE.md history; final report roll-up + COMPLETE marker</span> <span class="skill">hw-ip-baseline</span></span></div>
+  </div>
+</div>
+
+<h2>Control protocol — the four gates</h2>
+<p class="sub">Supervised mode gates everything; autonomous mode (explicit request only) waives HUMAN
+approvals but every AI-validator gate still runs and a REJECT still blocks. Plan approval (S6) and
+the commit gate (S12) stay human-gated in every mode.</p>
+<div class="grid2">
+  <div class="card"><h3><span class="n">1</span>Stage gate</h3><p>One-line announcement of what the stage will do and touch. Proceeds only on approval; read-only exploration inside an approved stage is covered by it.</p></div>
+  <div class="card"><h3><span class="n">2</span>Command gate</h3><p>Anything that executes, builds, or mutates is shown first: exact command, rationale, expected outcome. Verification batches list all commands in one gate.</p></div>
+  <div class="card"><h3><span class="n">3</span>Modification gate</h3><p>Diffs are proposed, never just applied: diff shown, hw-validator verdict shown, applied only on validator approve AND user approval. Same-slice diffs may batch the round-trip — never the decision. A REJECT is never presented for approval.</p></div>
+  <div class="card"><h3><span class="n">4</span>Stage-exit gate (double)</h3><p>Section appended via <code>append-section</code> → validator alignment review (A1–A5: completeness, honest status, cross-stage alignment, handoff quality, scope) → user approval → slice-qualified marker via <code>stage-complete</code>.</p></div>
+</div>
+
+<h2>The report is the memory</h2>
+<p class="sub">Every feature gets one folder; every stage appends one section; machine markers — not
+prose — carry the resume position. A new session picks up exactly where the last one died.</p>
+<pre class="tree">work/&lt;ip&gt;/
+├── <span class="a">AgenticWorkflow/</span>
+│   ├── knowledge/                      <span class="c"># IP-scoped knowledge (shared)</span>
+│   ├── scripts/                        <span class="c"># IP-specific helpers (shared)</span>
+│   └── <span class="a">&lt;date&gt;_&lt;feature&gt;/</span>               <span class="c"># ONE FOLDER PER REQUEST</span>
+│       ├── &lt;date&gt;_&lt;feature&gt;_REPORT.md  <span class="c"># append-only; gate logs verbatim; markers</span>
+│       ├── &lt;date&gt;_&lt;feature&gt;_ARCH.md    <span class="c"># S5 architecture note</span>
+│       ├── *_WAVE_REVIEW.md · *.gtkw   <span class="c"># stage W user review package</span>
+│       └── logs/
+└── IP_BASELINE.md                      <span class="c"># living reference; history append-only</span></pre>
+<div class="grid2" style="margin-top:0.8rem">
+  <div class="card"><h3>Resume protocol</h3><p>Startup ALWAYS runs <code>hw_report.py scan</code> (exit 10 = in-progress work): each in-progress report offers RESUME / ABANDON / parallel. Position = last <code>STAGE:*:COMPLETE</code> marker; a section past it is mid-flight — continued with <code>(resumed)</code> entries, never redone.</p></div>
+  <div class="card"><h3>Context-query ladder</h3><p>A thin handoff never stalls a stage: (1) re-read the artifacts, (2) bounded repo discovery, (3) re-invoke the owning stage in answer-only mode, (4) ask the user — in that cost order, every query logged. Still unanswered → honest BLOCKED.</p></div>
+</div>
+
+<h2>The validator</h2>
+<p class="sub">An adversarial reviewer that assumes every diff is wrong until proven otherwise —
+9 evidence-cited checks per diff (plan conformance, minimality, style, semantics, blast radius,
+generated-file rule, reset/clock, doc/test coherence, org rules) and 5 alignment checks per stage
+exit. <code>validator.mode: subagent</code> runs reviews in a fresh context fed only diff + plan +
+report + baseline for structural independence.</p>
+
+<h2>Hard rules (all modes)</h2>
+<ul class="rules">
+  <li><b>Never load the whole repo</b> — read only files identified as relevant</li>
+  <li><b>Minimal diff</b> — no drive-by refactors or reformatting</li>
+  <li><b>Preserve style exactly</b> — baseline §10 is the reference</li>
+  <li><b>Reuse the architecture</b> — new modules need plan-level justification</li>
+  <li><b>Never hand-edit generated files</b> — fix the spec, regenerate</li>
+  <li><b>Report honestly</b> — SKIPPED is not PASS; REJECTs are shown, not reworked in silence</li>
+  <li><b>Org rules bind every diff</b> — rule IDs cited; frozen deps are read-only</li>
+  <li><b>Script-first</b> — repeatable procedures run through the catalog; promote on second use</li>
+</ul>
+
+<h2>Shared scripts</h2>
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Script</th><th>Owns</th></tr></thead>
+  <tbody>
+    <tr><td><code>hw_report.py</code></td><td>Report lifecycle: per-feature folder + report (<code>init</code>), in-progress scan (exit 10), resume position, ordering-safe <code>append-section</code>, heading-checked <code>stage-complete</code>, terminal markers. The only sanctioned way to touch sections and markers.</td></tr>
+    <tr><td><code>sim_sweep.py</code></td><td>S8 verification: compile+run a testbench mode matrix, PASS/FAIL table from output markers, exit 0 only on all-PASS.</td></tr>
+    <tr><td><code>vcd_signals.py</code></td><td>Stage W / S9: CLI waveform extraction — time-ordered value changes for named signals from a VCD, no GUI needed.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Case study — the WFI run (picorv32, 2026-07-19)</h2>
+<p class="sub">"Implement the WFI instruction with a clock-gate-friendly sleep state and interrupt
+wakeup" — a full S0→S13 supervised pass, including a cold resume at S3 after a session break.</p>
+<div class="stats">
+  <div class="stat"><div class="v">+70 / −5</div><div class="k">diff, 3 files</div></div>
+  <div class="stat"><div class="v">0</div><div class="k">debug iterations</div></div>
+  <div class="stat"><div class="v">7/7</div><div class="k">test modes pass</div></div>
+  <div class="stat"><div class="v">0</div><div class="k">lint warnings</div></div>
+  <div class="stat"><div class="v">2 cyc</div><div class="k">measured wake latency</div></div>
+</div>
+<p class="sub" style="margin-top:0">Standard <code>wfi</code> mapped onto the existing <code>waitirq</code>
+datapath (one decode line), a new <code>sleep</code> output proven bus-idle by construction, a directed
+test, signoff, waveform confirmation with a user review package — and the retrospective fed ten
+process improvements back into this workflow, including stage W itself.</p>
+
+<footer>
+  <p>Source of truth: <code>.claude/skills/hw-feature/SKILL.md</code> (orchestrator + gates) ·
+  <code>report-template.md</code> (report format) · <code>scripts/README.md</code> (catalog) ·
+  <code>knowledge/KNOWLEDGE_INDEX.md</code> (org layer). This page is a map, not the contract —
+  the skills are the contract.</p>
+</footer>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "$comment": "Optional per-repo overrides. Copy to the target hardware repo root as hw-agent.config.json. Every field is optional; omitted fields are auto-detected during repository discovery.",
+  "knowledgeBase": "/path/to/shared/knowledge",
+  "simulator": "verilator",
+  "commands": {
+    "lint": "make -C dv lint",
+    "compile": "make -C dv build",
+    "smoke": "make -C dv test TEST=smoke",
+    "regression": "make -C dv regression"
+  },
+  "registerFlow": {
+    "format": "hjson",
+    "spec": "data/uart.hjson",
+    "regenerate": "./util/regtool.py -r -t rtl data/uart.hjson"
+  },
+  "paths": {
+    "rtl": ["rtl"],
+    "dv": ["dv"],
+    "docs": ["doc"]
+  },
+  "signoff": {
+    "$comment": "Per-IP signoff profile for stage S11. List only the checks this IP uses (run order: lint, cdc, constraints, synth, upf); omitted checks report N-A. Commands/paths are optional — without them the skill falls back to repo scripts, then open tools, else reports BLOCKED.",
+    "profile": ["lint", "cdc", "constraints", "synth", "upf"],
+    "commands": {
+      "lint": "verilator --lint-only -Wall -f syn/lint.f",
+      "cdc": "qverify -c -do syn/cdc.do",
+      "synth": "yosys -p 'read_verilog -sv rtl/*.sv; hierarchy -top uart; synth; stat'",
+      "upf": "vcst -lp -upf syn/uart.upf"
+    },
+    "constraints": ["syn/uart.sdc"],
+    "upf": ["syn/uart.upf"]
+  },
+  "debug": {
+    "maxIterations": 5
+  },
+  "validator": {
+    "$comment": "inline (default): validator runs in the implementing session. subagent: reviews run in a fresh-context subagent fed only diff+plan+report+baseline — structurally independent; recommended for stage-exit reviews and interface-touching diffs.",
+    "mode": "inline"
+  }
+}
