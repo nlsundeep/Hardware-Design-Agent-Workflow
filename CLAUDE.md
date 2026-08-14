@@ -13,6 +13,12 @@ git) provides execution; the skills provide the hardware-domain playbooks.
 - `.github/` + `AGENTS.md` — VS Code Copilot mirrors: copilot-instructions
   and `/hw-feature`, `/hw-ip-baseline` prompt files. They POINT at the
   skills; never duplicate skill content into them.
+- `vscode-extension/` — VS Code interface (same POINT-at-skills rule):
+  dispatches `/hw-feature` / `/hw-ip-baseline` prompts to an agent harness
+  and renders read-only session/baseline state. It must never orchestrate
+  stages, embed skill content, or write reports/markers — `src/core/` only
+  MIRRORS the marker grammar owned by `scripts/hw_report.py`; if that
+  grammar changes, update `src/core/report.ts` and its tests to match.
 - `knowledge/` — enterprise knowledge layer: KNOWLEDGE_INDEX.md (only
   always-loaded file), org/dept rule digests, toolkit catalog, IP structure
   templates, digests of large source docs. Placeholders ship with format

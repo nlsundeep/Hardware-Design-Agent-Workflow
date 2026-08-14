@@ -1,0 +1,180 @@
+{
+  "name": "hw-design-agent",
+  "displayName": "Hardware Design Agent",
+  "description": "IDE interface to the skills-based Hardware Design Agent — launch supervised hw-feature runs, browse and resume session reports, baseline IPs.",
+  "version": "0.2.0",
+  "publisher": "hw-design-agent-workflow",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nlsundeep/Hardware-Design-Agent-Workflow"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:.claude/skills/hw-feature/SKILL.md"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "hwDesignAgent",
+          "title": "HW Design Agent",
+          "icon": "media/chip.svg"
+        }
+      ]
+    },
+    "views": {
+      "hwDesignAgent": [
+        {
+          "id": "hwAgent.sessions",
+          "name": "IPs & Sessions",
+          "icon": "media/chip.svg"
+        },
+        {
+          "id": "hwAgent.skills",
+          "name": "Skills",
+          "icon": "media/chip.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "hwAgent.runFeature",
+        "title": "HW Agent: Run Feature Workflow",
+        "icon": "$(play)"
+      },
+      {
+        "command": "hwAgent.showDashboard",
+        "title": "HW Agent: Show Dashboard",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "hwAgent.baselineIp",
+        "title": "HW Agent: Create / Refresh IP Baseline",
+        "icon": "$(book)"
+      },
+      {
+        "command": "hwAgent.resumeSession",
+        "title": "HW Agent: Resume Session",
+        "icon": "$(debug-continue)"
+      },
+      {
+        "command": "hwAgent.openReport",
+        "title": "HW Agent: Open Session Report"
+      },
+      {
+        "command": "hwAgent.openSummary",
+        "title": "HW Agent: Open Executive Summary",
+        "icon": "$(preview)"
+      },
+      {
+        "command": "hwAgent.openBaseline",
+        "title": "HW Agent: Open IP Baseline",
+        "icon": "$(book)"
+      },
+      {
+        "command": "hwAgent.refresh",
+        "title": "HW Agent: Refresh",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "hwAgent.showDashboard",
+          "when": "view == hwAgent.sessions",
+          "group": "navigation@0"
+        },
+        {
+          "command": "hwAgent.runFeature",
+          "when": "view == hwAgent.sessions",
+          "group": "navigation@1"
+        },
+        {
+          "command": "hwAgent.refresh",
+          "when": "view == hwAgent.sessions || view == hwAgent.skills",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "hwAgent.runFeature",
+          "when": "view == hwAgent.sessions && viewItem =~ /^ip/",
+          "group": "inline@1"
+        },
+        {
+          "command": "hwAgent.baselineIp",
+          "when": "view == hwAgent.sessions && viewItem =~ /^ip/",
+          "group": "hwAgent@1"
+        },
+        {
+          "command": "hwAgent.openBaseline",
+          "when": "view == hwAgent.sessions && viewItem == ip-baselined",
+          "group": "hwAgent@2"
+        },
+        {
+          "command": "hwAgent.resumeSession",
+          "when": "view == hwAgent.sessions && viewItem == session-inprogress",
+          "group": "inline@1"
+        },
+        {
+          "command": "hwAgent.showDashboard",
+          "when": "view == hwAgent.sessions && viewItem =~ /^session-/",
+          "group": "hwAgent@0"
+        },
+        {
+          "command": "hwAgent.openSummary",
+          "when": "view == hwAgent.sessions && viewItem =~ /^session-.*-summary/",
+          "group": "hwAgent@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Hardware Design Agent",
+      "properties": {
+        "hwDesignAgent.interface": {
+          "type": "string",
+          "enum": [
+            "claude-terminal",
+            "copilot-chat",
+            "clipboard"
+          ],
+          "enumDescriptions": [
+            "Run the Claude Code CLI in an integrated terminal (default).",
+            "Open VS Code chat with the prompt (uses the /hw-feature prompt files).",
+            "Copy the prompt to the clipboard to paste into any agent harness."
+          ],
+          "default": "claude-terminal",
+          "description": "How workflow prompts are dispatched to the agent."
+        },
+        "hwDesignAgent.claudeCommand": {
+          "type": "string",
+          "default": "claude",
+          "description": "Command used to start the Claude Code CLI in the terminal."
+        },
+        "hwDesignAgent.workDir": {
+          "type": "string",
+          "default": "work",
+          "description": "Directory (relative to the workspace root) that holds the target IP repositories."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "watch": "tsc -w -p .",
+    "test": "npm run compile && node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.5"
+  }
+}

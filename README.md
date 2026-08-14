@@ -110,6 +110,8 @@ annotated run.
 - `scripts/` — shared deterministic tooling (catalog: `scripts/README.md`);
   `hw_report.py` owns report creation, resume scan, and stage markers
 - `examples/` — config template and sample session
+- `vscode-extension/` — VS Code interface: launch/resume runs, browse
+  session reports and baselines (see below on why it stays thin)
 - `CLAUDE.md` — conventions for maintaining the skills
 
 ## Enterprise deployment — the knowledge layer
@@ -154,7 +156,7 @@ power, formal) by creating `.claude/skills/hw-<name>/SKILL.md` and adding one
 line to the workflow diagram in `hw-feature/SKILL.md`. Existing skills are
 never modified to add a stage.
 
-## Why not a TypeScript extension?
+## Why the extension is only an interface
 
 An earlier prototype (a TypeScript VS Code extension, since removed)
 reimplemented orchestration around deterministic stubs with no model in the
@@ -163,3 +165,15 @@ filter or a no-op. An agent harness already ships the hard parts (tool use,
 iterative file access, terminal, permissions, git). Skills put the entire
 engineering effort into the hardware domain knowledge, which is the only part
 that was actually missing.
+
+The current [`vscode-extension/`](vscode-extension/README.md) draws the line
+accordingly: it is a **thin interface**, never an orchestrator. It launches
+runs by dispatching `/hw-feature` / `/hw-ip-baseline` prompts to a real agent
+harness (Claude Code terminal, Copilot Chat, or clipboard) and renders
+read-only workflow state — session-report markers, baselines, pending job
+tickets — that `scripts/hw_report.py` owns. No skill logic, no stage
+sequencing, and no report writing lives in the extension.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
