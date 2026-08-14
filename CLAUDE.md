@@ -16,9 +16,18 @@ git) provides execution; the skills provide the hardware-domain playbooks.
 - `vscode-extension/` — VS Code interface (same POINT-at-skills rule):
   dispatches `/hw-feature` / `/hw-ip-baseline` prompts to an agent harness
   and renders read-only session/baseline state. It must never orchestrate
-  stages, embed skill content, or write reports/markers — `src/core/` only
-  MIRRORS the marker grammar owned by `scripts/hw_report.py`; if that
+  stages, reimplement skill logic, or write reports/markers — `src/core/`
+  only MIRRORS the marker grammar owned by `scripts/hw_report.py`; if that
   grammar changes, update `src/core/report.ts` and its tests to match.
+  So it works when installed from the Marketplace into any project (not
+  just this repo), it packages a verbatim, mechanically-synced copy of
+  `.claude/skills/hw-*`, `scripts/`, and `knowledge/` under
+  `vscode-extension/resources/` (`npm run compile` runs
+  `scripts/sync-resources.mjs` — never hand-edit `resources/`, it's
+  regenerated and gitignored) and offers a one-shot "Initialize Workspace"
+  scaffold that copies whatever's missing into the opened workspace. This
+  is asset distribution, not logic duplication: the extension still
+  contains zero orchestration and never interprets skill content itself.
 - `knowledge/` — enterprise knowledge layer: KNOWLEDGE_INDEX.md (only
   always-loaded file), org/dept rule digests, toolkit catalog, IP structure
   templates, digests of large source docs. Placeholders ship with format

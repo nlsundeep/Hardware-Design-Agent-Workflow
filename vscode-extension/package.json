@@ -2,22 +2,29 @@
   "name": "hw-design-agent",
   "displayName": "Hardware Design Agent",
   "description": "IDE interface to the skills-based Hardware Design Agent — launch supervised hw-feature runs, browse and resume session reports, baseline IPs.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "hw-design-agent-workflow",
   "license": "MIT",
+  "icon": "media/icon.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/nlsundeep/Hardware-Design-Agent-Workflow"
   },
-  "private": true,
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
     "Other"
   ],
+  "keywords": [
+    "hardware",
+    "rtl",
+    "verilog",
+    "chip design",
+    "agent"
+  ],
   "activationEvents": [
-    "workspaceContains:.claude/skills/hw-feature/SKILL.md"
+    "onStartupFinished"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -83,6 +90,11 @@
         "command": "hwAgent.refresh",
         "title": "HW Agent: Refresh",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "hwAgent.initWorkspace",
+        "title": "HW Agent: Initialize Workspace (Copy Skills)",
+        "icon": "$(cloud-download)"
       }
     ],
     "menus": {
@@ -101,6 +113,11 @@
           "command": "hwAgent.refresh",
           "when": "view == hwAgent.sessions || view == hwAgent.skills",
           "group": "navigation@2"
+        },
+        {
+          "command": "hwAgent.initWorkspace",
+          "when": "view == hwAgent.skills",
+          "group": "navigation@0"
         }
       ],
       "view/item/context": [
@@ -168,9 +185,10 @@
     }
   },
   "scripts": {
-    "compile": "tsc -p .",
+    "compile": "tsc -p . && node scripts/sync-resources.mjs",
     "watch": "tsc -w -p .",
-    "test": "npm run compile && node --test test/*.test.mjs"
+    "test": "npm run compile && node --test test/*.test.mjs",
+    "vscode:prepublish": "npm run compile"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

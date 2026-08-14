@@ -172,7 +172,10 @@ runs by dispatching `/hw-feature` / `/hw-ip-baseline` prompts to a real agent
 harness (Claude Code terminal, Copilot Chat, or clipboard) and renders
 read-only workflow state — session-report markers, baselines, pending job
 tickets — that `scripts/hw_report.py` owns. No skill logic, no stage
-sequencing, and no report writing lives in the extension.
+sequencing, and no report writing lives in the extension. Published to the
+Marketplace, it also carries a verbatim, build-synced copy of the skills so
+it can scaffold a fresh workspace on install — distributing the files, not
+duplicating their logic.
 
 ## License
 

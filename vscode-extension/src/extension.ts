@@ -1,5 +1,7 @@
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { baselinePrompt, featurePrompt, resumePrompt } from './core/prompts';
+import { isInitialized, scaffoldWorkspace } from './core/scaffold';
 import { discoverIps } from './core/workspace';
 import { launchAgent } from './launcher';
 import { DashboardPanel } from './views/dashboard';
@@ -32,6 +34,19 @@ async function pickIp(root: string, placeHolder: string): Promise<string | undef
   return picked?.label;
 }
 
+async function runInitWorkspace(context: vscode.ExtensionContext, root: string): Promise<boolean> {
+  const resourcesDir = path.join(context.extensionPath, 'resources');
+  const result = scaffoldWorkspace(resourcesDir, root);
+  if (result.alreadyInitialized) {
+    vscode.window.showInformationMessage('Hardware Design Agent skills are already present in this workspace.');
+    return false;
+  }
+  const parts = [`${result.skillsCopied} skill file(s)`, `${result.scriptsCopied} script(s)`];
+  if (result.knowledgeCopied) parts.push('knowledge templates');
+  vscode.window.showInformationMessage(`Hardware Design Agent initialized: copied ${parts.join(', ')} into this workspace.`);
+  return true;
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const root = workspaceRoot();
   if (!root) return;
@@ -42,6 +57,20 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.registerTreeDataProvider('hwAgent.sessions', sessions),
     vscode.window.registerTreeDataProvider('hwAgent.skills', skills),
   );
+
+  if (!isInitialized(root)) {
+    void vscode.window
+      .showInformationMessage(
+        'Hardware Design Agent skills were not found in this workspace. Initialize them now?',
+        'Initialize',
+      )
+      .then(async (choice) => {
+        if (choice !== 'Initialize') return;
+        if (await runInitWorkspace(context, root)) {
+          skills.refresh();
+        }
+      });
+  }
 
   // Refresh trees when reports or baselines change on disk.
   const watcher = vscode.workspace.createFileSystemWatcher(
@@ -61,6 +90,12 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('hwAgent.refresh', () => {
       sessions.refresh();
       skills.refresh();
+    }),
+
+    vscode.commands.registerCommand('hwAgent.initWorkspace', async () => {
+      if (await runInitWorkspace(context, root)) {
+        skills.refresh();
+      }
     }),
 
     vscode.commands.registerCommand('hwAgent.showDashboard', (node?: SessionNode) => {
